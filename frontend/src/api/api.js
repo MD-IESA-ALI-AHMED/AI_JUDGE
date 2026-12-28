@@ -9,7 +9,6 @@ const api = axios.create({
     'Content-Type': 'application/json'
   }
 });
-
 // Add token to requests if it exists
 api.interceptors.request.use(
   (config) => {
@@ -71,7 +70,36 @@ export const debates = {
   async getDebate(id) {
     const response = await api.get(`/debates/${id}`);
     return response.data;
-  }
+  },
+
+  async deleteDebate(id) {
+    const response = await api.delete(`/debates/${id}`);
+    return response.data;
+  },
+
+};
+
+// Play-with-a-friend rooms
+export const rooms = {
+  async create(data) {
+    return (await api.post('/rooms', data)).data;
+  },
+
+  async join(code) {
+    return (await api.post(`/rooms/${encodeURIComponent(code)}/join`)).data;
+  },
+
+  async get(code) {
+    return (await api.get(`/rooms/${encodeURIComponent(code)}`)).data;
+  },
+
+  async submit(code, args) {
+    return (await api.post(`/rooms/${encodeURIComponent(code)}/arguments`, { arguments: args })).data;
+  },
+
+  async retry(code) {
+    return (await api.post(`/rooms/${encodeURIComponent(code)}/retry`)).data;
+  },
 };
 
 export default api;

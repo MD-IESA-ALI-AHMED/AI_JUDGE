@@ -1,3 +1,52 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  :root {
+    --ink: 22 24 29; --soft: 84 86 92; --paper: 255 255 255; --pad: 253 238 140;
+    --rule: 217 214 195; --pro: 29 63 196; --opp: 194 42 31;
+    color-scheme: light;
+  }
+  /* The same pad under a desk lamp at night */
+  :root.dark {
+    --ink: 240 237 224; --soft: 170 168 156; --paper: 17 18 23; --pad: 44 40 17;
+    --rule: 58 57 50; --pro: 142 166 255; --opp: 255 128 112;
+    color-scheme: dark;
+  }
+  body { @apply bg-paper text-ink font-sans antialiased; }
+  h1, h2, h3 { text-wrap: balance; }
+  :focus-visible { outline: 3px solid theme('colors.pro'); outline-offset: 2px; }
+  ::selection { background: theme('colors.pad'); }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-5xl px-5 sm:px-8; }
+  .page-title { @apply text-3xl sm:text-4xl font-extrabold tracking-tight; }
+
+  .btn { @apply inline-flex items-center justify-center rounded border-2 border-ink bg-ink px-5 py-2.5 font-semibold text-paper hover:bg-paper hover:text-ink disabled:opacity-40 disabled:pointer-events-none; }
+  .btn-plain { @apply btn bg-transparent text-ink hover:bg-ink hover:text-paper; }
+  .link { @apply font-semibold underline decoration-2 underline-offset-4 hover:bg-pad; }
+
+  .field { @apply mt-1.5 block w-full rounded border-2 border-ink bg-paper px-3 py-2.5 text-base placeholder:text-soft/60 focus:outline-none focus:ring-4 focus:ring-pad; }
+  .label { @apply block font-semibold; }
+
+  /* Legal pad: ruled lines every 2rem and a red margin line */
+  .pad {
+    @apply bg-pad;
+    background-image:
+      linear-gradient(90deg, transparent 2.4rem, rgb(var(--opp) / .55) 2.4rem, rgb(var(--opp) / .55) calc(2.4rem + 2px), transparent calc(2.4rem + 2px)),
+      repeating-linear-gradient(transparent, transparent calc(2rem - 1px), rgb(var(--pro) / .2) calc(2rem - 1px), rgb(var(--pro) / .2) 2rem);
+  }
+  .pad-body { @apply py-8 pr-5 pl-14 sm:pr-8; }
+  .pad-field { @apply block w-full resize-y border-0 bg-transparent p-0 font-hand text-lg focus:ring-0; line-height: 2rem; }
+  .pad-field:focus-visible { outline: none; }
+  .pad:focus-within:has(.pad-field:focus) { @apply ring-4 ring-pro/40; }
+}
+
+/* Judge's hand-drawn circle */
+.ring-path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .9s .15s ease-out forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ring-path { animation: none; stroke-dashoffset: 0; }
+}

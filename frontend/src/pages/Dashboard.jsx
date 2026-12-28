@@ -1,146 +1,91 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { auth, debates } from "../api/api";
-import { motion } from "framer-motion";
-import { ArrowRight, PlusCircle } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { toast } from "react-hot-toast";
+import { debates } from "../api/api";
+import { Loading, SIDES, winnerKey, formatDate } from "../components/Ui";
 
 export default function Dashboard() {
-  const navigate = useNavigate();
-  const [user, setUser] = useState(null);
-  const [debateHistory, setDebateHistory] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [list, setList] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [target, setTarget] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const dialog = useRef(null);
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [userData, debatesData] = await Promise.all([
-          auth.getCurrentUser(),
-          debates.getHistory(),
-        ]);
-        setUser(userData);
-        setDebateHistory(debatesData);
-      } catch (err) {
-        setError("Failed to load dashboard data");
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
+    debates.getHistory().then(setList).catch(() => setFailed(true));
   }, []);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
-      </div>
-    );
-  }
+  const askDelete = (debate) => {
+    setTarget(debate);
+    dialog.current.showModal();
+  };
+
+  const remove = async () => {
+    setBusy(true);
+    try {
+      await debates.deleteDebate(target._id);
+      setList((current) => current.filter((d) => d._id !== target._id));
+      dialog.current.close();
+      toast.success("Round deleted");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Could not delete the round");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (failed) return <p className="wrap py-16">Your rounds could not be loaded. Check that the server is running, then reload.</p>;
+
+  const count = (winner) => list?.filter((d) => d.winner === winner).length;
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="min-h-screen bg-gradient-to-b from-indigo-50 via-white to-white py-10"
-    >
-      <div className="max-w-6xl mx-auto px-6">
-        {/* Header Section */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-10">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">
-              Welcome back, <span className="text-indigo-600">{user?.username}</span> 👋
-            </h1>
-            <p className="mt-1 text-gray-500">
-              Manage your debates and track your performance.
-            </p>
+    <>
+      {!list ? <Loading /> : (
+        <div className="wrap py-10">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h1 className="page-title">Your rounds</h1>
+            <Link to="/new-debate" className="btn">Start a round</Link>
           </div>
 
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => navigate("/new-debate")}
-            className="mt-4 sm:mt-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-medium shadow-md hover:bg-indigo-700 transition"
-          >
-            <PlusCircle size={18} /> New Debate
-          </motion.button>
+          {list.length === 0 ? (
+            <div className="pad mt-8 border-2 border-ink">
+              <div className="pad-body font-hand text-lg leading-8">
+                <p>Nothing on the pad yet.</p>
+                <p><Link className="link" to="/new-debate">Start your first round</Link> or <Link className="link" to="/friends">challenge a friend</Link>.</p>
+              </div>
+            </div>
+          ) : (
+            <>
+              <p className="mt-4 text-lg text-soft">
+                {list.length} judged. <span className="text-pro">Proposition won {count("Side A")}</span>, <span className="text-opp">opposition won {count("Side B")}</span>, {count("Draw")} drawn.
+              </p>
+              <ul className="mt-6 border-t-2 border-ink">
+                {list.map((d) => {
+                  const won = winnerKey(d.winner);
+                  return (
+                    <li key={d._id} className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-rule py-4">
+                      <Link to={`/debates/${d._id}`} className="min-w-[14rem] flex-1 text-lg font-bold hover:bg-pad">{d.topic || "Untitled motion"}</Link>
+                      <span className={`w-40 font-semibold ${won ? SIDES[won].text : ""}`}>{won ? `${SIDES[won].name} won` : "Draw"}</span>
+                      <span className="w-24">{d.scoreA} to {d.scoreB}</span>
+                      <span className="w-28 text-sm text-soft">{formatDate(d.createdAt)}</span>
+                      <button onClick={() => askDelete(d)} className="text-sm text-soft underline hover:text-opp">Delete</button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
         </div>
+      )}
 
-        {/* Error State */}
-        {error && (
-          <div className="mb-6 rounded-lg bg-red-50 p-4 text-red-700 text-sm">
-            {error}
-          </div>
-        )}
-
-        {/* Debate History */}
-        {debateHistory.length === 0 ? (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="flex flex-col items-center justify-center mt-16 text-center"
-          >
-            <img
-              src="https://illustrations.popsy.co/violet/empty-state.svg"
-              alt="No debates"
-              className="w-48 h-48 mb-6 opacity-90"
-            />
-            <h3 className="text-lg font-semibold text-gray-700">
-              No debates yet
-            </h3>
-            <p className="text-gray-500 mt-1 mb-4">
-              Start your first debate and see your results here.
-            </p>
-            <button
-              onClick={() => navigate("/new-debate")}
-              className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg shadow-sm transition"
-            >
-              <PlusCircle size={16} /> Start a Debate
-            </button>
-          </motion.div>
-        ) : (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
-          >
-            {debateHistory.map((debate, i) => (
-              <motion.div
-                key={debate._id}
-                whileHover={{ scale: 1.02 }}
-                className="rounded-2xl bg-white p-5 shadow-sm border border-gray-100 hover:shadow-md transition"
-              >
-                <h3 className="text-lg font-semibold text-gray-800 mb-1">
-                  {debate.title}
-                </h3>
-                <p className="text-sm text-gray-500 mb-3">
-                  {new Date(debate.createdAt).toLocaleDateString()}
-                </p>
-                <span
-                  className={`px-3 py-1 text-xs font-semibold rounded-full ${
-                    debate.winner === "Side A"
-                      ? "bg-green-100 text-green-700"
-                      : "bg-blue-100 text-blue-700"
-                  }`}
-                >
-                  Winner: {debate.winner}
-                </span>
-
-                <div className="mt-4">
-                  <button
-                    onClick={() => navigate(`/debates/${debate._id}`)}
-                    className="text-sm font-medium text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1"
-                  >
-                    View Details <ArrowRight size={14} />
-                  </button>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
-        )}
-      </div>
-    </motion.div>
+      <dialog ref={dialog} className="w-[min(26rem,90vw)] rounded border-2 border-ink bg-paper p-6 text-ink backdrop:bg-black/60">
+        <h2 className="text-xl font-extrabold">Delete this round?</h2>
+        <p className="mt-2 text-soft">"{target?.topic || "Untitled motion"}" will be gone for good.</p>
+        <div className="mt-6 flex justify-end gap-3">
+          <button className="btn-plain" onClick={() => dialog.current.close()}>Keep it</button>
+          <button className="btn !border-opp !bg-opp !text-paper" onClick={remove} disabled={busy}>Delete round</button>
+        </div>
+      </dialog>
+    </>
   );
 }

@@ -1,9 +1,10 @@
-const express = require('express');
+import express from 'express';
+import auth from '../middleware/auth.js';
+import Debate from '../models/Debate.js';
+import User from '../models/User.js';
+import { judgeDebate } from '../services/judge.js';
+
 const router = express.Router();
-const auth = require('../middleware/auth');
-const Debate = require('../models/Debate');
-const User = require('../models/User');
-const axios = require('axios');
 
 // Get all debates for the authenticated user
 router.get('/history', auth, async (req, res) => {
@@ -19,16 +20,28 @@ router.get('/history', auth, async (req, res) => {
 // Submit a new debate for judging
 router.post('/judge', auth, async (req, res) => {
   try {
-    const { sideA, sideB } = req.body;
+    const { sideA, sideB ,topic } = req.body;
 
-    // Call the AI model API (simulated)
-    const response = await axios.post(process.env.MODEL_URL, { sideA, sideB });
-    const { scoreA, scoreB, winner, feedback } = response.data;
+    if (!sideA || !sideB) {
+      return res.status(400).json({ message: 'Both side A and side B arguments are required' });
+    }
+    console.log("Received debate for topic:",topic);
+    console.log("Side A arguments:",sideA);
+    console.log("Side B arguments:",sideB); 
 
-    // Create a new debate
+    let result;
+    try {
+      result = await judgeDebate(topic, sideA, sideB);
+    } catch (err) {
+      console.error('Error calling model API:', err.message);
+      return res.status(500).json({ message: 'Error evaluating arguments' });
+    }
+    const { scoreA, scoreB, winner, feedback } = result;
+
+    // Create and save the new debate
     const debate = new Debate({
       user: req.user.id,
-      title: `Debate ${new Date().toLocaleDateString()}`,
+      topic,
       sideA,
       sideB,
       scoreA,
@@ -37,19 +50,26 @@ router.post('/judge', auth, async (req, res) => {
       feedback
     });
 
-    // Save the debate
     await debate.save();
 
-    // Add the debate to user's debates array
-    await User.findByIdAndUpdate(
-      req.user.id,
-      { $push: { debates: debate._id } }
-    );
-
-    res.json(debate);
+    // Return the complete debate data
+    res.status(201).json({
+      message: 'Debate judged successfully',
+      debate: {
+        id: debate._id,
+        topic,
+        sideA,
+        sideB,
+        scoreA,
+        scoreB,
+        winner,
+        feedback,
+        createdAt: debate.createdAt
+      }
+    });
   } catch (err) {
-    console.error(err.message);
-    res.status(500).send('Server Error');
+    console.error('Server error:', err.message);
+    res.status(500).json({ message: 'Server error while processing debate' });
   }
 });
 
@@ -76,4 +96,29 @@ router.get('/:id', auth, async (req, res) => {
   }
 });
 
-module.exports = router;
+// Delete a debate
+router.delete('/:id', auth, async (req, res) => {
+  try {
+    const debate = await Debate.findById(req.params.id);
+    
+    if (!debate) {
+      return res.status(404).json({ message: 'Debate not found' });
+    }
+
+    // Check if user owns the debate
+    if (debate.user.toString() !== req.user.id) {
+      return res.status(401).json({ message: 'Not authorized to delete this debate' });
+    }
+
+    await debate.deleteOne();
+    res.json({ message: 'Debate deleted successfully' });
+  } catch (err) {
+    console.error(err.message);
+    if (err.kind === 'ObjectId') {
+      return res.status(404).json({ message: 'Debate not found' });
+    }
+    res.status(500).json({ message: 'Server Error' });
+  }
+});
+
+export default router;

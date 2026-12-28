@@ -1,76 +1,68 @@
-import React from 'react'
-import { Outlet, Link, useNavigate } from 'react-router-dom'
-import { auth } from './api/api'
-import { motion } from 'framer-motion'
-import { Toaster, toast } from 'react-hot-toast'
+import React, { useState } from "react";
+import { Outlet, Link, NavLink, useNavigate, useLocation } from "react-router-dom";
+import { Toaster, toast } from "react-hot-toast";
+import { auth } from "./api/api";
+
+const navClass = ({ isActive }) => `py-1 font-semibold ${isActive ? "bg-pad" : "hover:bg-pad"}`;
+
+function ThemeToggle() {
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
+  const toggle = () => {
+    document.documentElement.classList.toggle("dark", !dark);
+    localStorage.setItem("theme", dark ? "light" : "dark");
+    setDark(!dark);
+  };
+  return (
+    <button onClick={toggle} aria-pressed={dark} className="flex items-center gap-2 py-1 font-semibold">
+      <span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-ink" style={{ background: "linear-gradient(90deg, rgb(var(--ink)) 50%, transparent 50%)" }} />
+      {dark ? "Light" : "Dark"}
+    </button>
+  );
+}
 
 export default function App() {
-  const navigate = useNavigate()
-  const token = auth.getToken()
+  const navigate = useNavigate();
+  useLocation(); // re-render on navigation so the nav matches the login state
+  const token = auth.getToken();
 
-  function logout() {
+  const logout = () => {
     auth.logout();
-    toast.success('Logged out successfully');
-    navigate('/login')
-  }
+    toast.success("Logged out");
+    navigate("/");
+  };
 
   return (
-    <div className="min-h-screen bg-gray-100">
-      <nav className="bg-white shadow-lg">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16">
-            <div className="flex">
-              <Link to="/" className="flex items-center">
-                <span className="text-xl font-bold text-gray-800">AI Debate Judge</span>
-              </Link>
-            </div>
-            <div className="flex items-center">
-              {token ? (
-                <>
-                  <Link to="/dashboard" className="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50">Dashboard</Link>
-                  <Link to="/new-debate" className="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50">New Debate</Link>
-                  <button onClick={logout} className="ml-4 px-4 py-2 rounded-md text-sm font-medium text-white bg-red-600 hover:bg-red-700">Logout</button>
-                </>
-              ) : (
-                <>
-                  <Link to="/login" className="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50">Login</Link>
-                  <Link to="/register" className="ml-4 px-4 py-2 rounded-md text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700">Register</Link>
-                </>
-              )}
-            </div>
+    <div className="flex min-h-screen flex-col">
+      <header className="border-b-2 border-ink">
+        <nav className="wrap flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
+          <Link to="/" className="text-lg font-extrabold tracking-tight">AI Debate Judge</Link>
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 text-sm sm:gap-x-5 sm:text-base">
+            {token ? (
+              <>
+                <NavLink to="/dashboard" className={navClass}>Your rounds</NavLink>
+                <NavLink to="/new-debate" className={navClass}>New round</NavLink>
+                <NavLink to="/friends" className={navClass}>Play a friend</NavLink>
+                <button onClick={logout} className="py-1 text-soft hover:text-ink">Log out</button>
+              </>
+            ) : (
+              <>
+                <NavLink to="/login" className={navClass}>Log in</NavLink>
+                <Link to="/register" className="btn !py-1.5">Sign up</Link>
+              </>
+            )}
+            <ThemeToggle />
           </div>
-        </div>
-      </nav>
-      <motion.main
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -20 }}
-        className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8"
-      >
+        </nav>
+      </header>
+
+      <main className="flex-grow">
         <Outlet />
-      </motion.main>
-      <Toaster 
-        position="top-right"
-        toastOptions={{
-          duration: 3000,
-          style: {
-            background: '#fff',
-            color: '#333',
-          },
-          success: {
-            iconTheme: {
-              primary: '#4ade80',
-              secondary: '#fff',
-            },
-          },
-          error: {
-            iconTheme: {
-              primary: '#ef4444',
-              secondary: '#fff',
-            },
-          },
-        }}
+      </main>
+
+      <Toaster
+        position="bottom-center"
+        toastOptions={{ style: { border: "2px solid rgb(var(--ink))", borderRadius: "4px", color: "rgb(var(--ink))", background: "rgb(var(--paper))" } }}
       />
     </div>
-  )
+  );
 }
