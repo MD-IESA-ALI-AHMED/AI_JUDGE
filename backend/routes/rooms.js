@@ -55,7 +55,7 @@ async function judgeRoom(room) {
 
 // Atomic, so only one request can start judging a room
 async function startJudging(filter) {
-  const room = await Room.findOneAndUpdate(filter, { status: 'judging', judgingStartedAt: new Date() }, { new: true });
+  const room = await Room.findOneAndUpdate(filter, { status: 'judging', judgingStartedAt: new Date() }, { returnDocument: 'after' });
   if (room) judgeRoom(room);
   return room;
 }
@@ -105,7 +105,7 @@ router.post('/:code/join', auth, handle(async (req, res) => {
   const joined = await Room.findOneAndUpdate(
     { code, guest: null, host: { $ne: req.user.id } },
     { guest: req.user.id, guestName: req.user.username, status: 'writing' },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (joined) return res.json(view(joined, req.user.id));
 
@@ -135,7 +135,7 @@ router.post('/:code/arguments', auth, handle(async (req, res) => {
   const saved = await Room.findOneAndUpdate(
     { _id: room._id, status: 'writing', [field]: { $size: 0 } },
     { [field]: list.map(a => a.trim()) },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!saved) return res.status(409).json({ message: 'You cannot submit arguments right now' });
 

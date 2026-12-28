@@ -1,7 +1,6 @@
 import express from 'express';
 import auth from '../middleware/auth.js';
 import Debate from '../models/Debate.js';
-import User from '../models/User.js';
 import { judgeDebate } from '../services/judge.js';
 
 const router = express.Router();
@@ -20,14 +19,12 @@ router.get('/history', auth, async (req, res) => {
 // Submit a new debate for judging
 router.post('/judge', auth, async (req, res) => {
   try {
-    const { sideA, sideB ,topic } = req.body;
+    const { sideA, sideB, topic = '' } = req.body;
+    const isText = (value, max) => typeof value === 'string' && value.length <= max;
 
-    if (!sideA || !sideB) {
-      return res.status(400).json({ message: 'Both side A and side B arguments are required' });
+    if (!isText(sideA, 30000) || !isText(sideB, 30000) || !sideA.trim() || !sideB.trim() || !isText(topic, 300)) {
+      return res.status(400).json({ message: 'Send a topic of up to 300 characters and arguments for both sides' });
     }
-    console.log("Received debate for topic:",topic);
-    console.log("Side A arguments:",sideA);
-    console.log("Side B arguments:",sideB); 
 
     let result;
     try {
@@ -83,7 +80,7 @@ router.get('/:id', auth, async (req, res) => {
 
     // Check if the debate belongs to the authenticated user
     if (debate.user.toString() !== req.user.id) {
-      return res.status(401).json({ msg: 'Not authorized' });
+      return res.status(404).json({ msg: 'Debate not found' });
     }
 
     res.json(debate);
@@ -107,7 +104,7 @@ router.delete('/:id', auth, async (req, res) => {
 
     // Check if user owns the debate
     if (debate.user.toString() !== req.user.id) {
-      return res.status(401).json({ message: 'Not authorized to delete this debate' });
+      return res.status(404).json({ message: 'Debate not found' });
     }
 
     await debate.deleteOne();

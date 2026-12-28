@@ -1,11 +1,11 @@
-import React, { Suspense, lazy, useState } from "react";
+import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { auth } from "../api/api";
-import { SIDES } from "../components/Ui";
+import Intro from "../components/Intro";
 import Tour from "../components/Tour";
 
 // three.js is large, so only the landing page downloads it
-const Balance = lazy(() => import("../components/Balance"));
+const Scene = lazy(() => import("../components/Scene"));
 
 // Example arguments with made-up scores; nothing here calls the model
 const CHOICES = {
@@ -21,91 +21,137 @@ const CHOICES = {
   ],
 };
 
-function TryTheBalance() {
+const SECTIONS = [
+  { id: "top", name: "Start", grade: "pro" },
+  { id: "for", name: "For", grade: "pro" },
+  { id: "against", name: "Against", grade: "opp" },
+  { id: "verdict", name: "Verdict", grade: "verdict" },
+  { id: "app", name: "Inside the app", grade: "pro" },
+];
+
+const Section = ({ id, index, right = false, children }) => (
+  <section id={id} data-index={index} className="wrap flex min-h-[100svh] items-end pb-10 pt-24 lg:items-center lg:pb-24">
+    <div className={`reveal w-full lg:w-[46%] ${right ? "lg:ml-auto" : ""}`}>{children}</div>
+  </section>
+);
+
+const Label = ({ children }) => (
+  <p className="mb-4 flex items-center gap-3 text-xs font-bold uppercase tracking-[.25em]">
+    <span aria-hidden="true" className="h-px w-8 bg-ink" />{children}
+  </p>
+);
+
+const Facts = ({ items }) => (
+  <dl className="mt-8 grid grid-cols-3 divide-x divide-rule border-y border-rule">
+    {items.map(([term, value]) => (
+      <div key={term} className="px-3 py-3 first:pl-0">
+        <dt className="text-[10px] font-bold uppercase tracking-[.2em] text-soft">{term}</dt>
+        <dd className="mt-1 text-xl font-black uppercase tracking-tight sm:text-2xl">{value}</dd>
+      </div>
+    ))}
+  </dl>
+);
+
+export default function Landing() {
+  const signedIn = Boolean(auth.getToken());
+  const root = useRef(null);
+  const [section, setSection] = useState(0);
   const [pick, setPick] = useState({ A: 2, B: 0 });
-  const a = CHOICES.A[pick.A].score;
-  const b = CHOICES.B[pick.B].score;
-  const verdict = a === b ? "Level" : a > b ? "Proposition is ahead" : "Opposition is ahead";
+  const scores = { a: CHOICES.A[pick.A].score, b: CHOICES.B[pick.B].score };
+
+  useEffect(() => {
+    // The section crossing the middle of the screen drives the stage
+    const current = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && setSection(Number(e.target.dataset.index))),
+      { rootMargin: "-50% 0px -50% 0px" }
+    );
+    const reveal = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && e.target.classList.add("in")),
+      { threshold: 0.15 }
+    );
+    root.current.querySelectorAll("[data-index]").forEach((el) => current.observe(el));
+    root.current.querySelectorAll(".reveal").forEach((el) => reveal.observe(el));
+    return () => {
+      current.disconnect();
+      reveal.disconnect();
+    };
+  }, []);
 
   return (
-    <figure className="border-y-2 border-ink">
-      <div className="wrap py-10">
-        <h2 className="text-2xl font-extrabold">Weigh it yourself</h2>
-        <p className="mt-2 text-soft">Motion: school uniforms should be compulsory. Pick each side's argument, then drag the balance to turn it.</p>
-        <Suspense fallback={<div className="h-[19rem] sm:h-[26rem]" />}>
-          <Balance a={a} b={b} />
+    <div ref={root} className="stage" data-grade={SECTIONS[section].grade}>
+      <Intro />
+      <div aria-hidden="true" className="stage-glow pointer-events-none fixed inset-0 -z-20" />
+      <div className={`pointer-events-none fixed inset-0 -z-10 transition-opacity duration-700 ${section >= 4 ? "opacity-0" : section === 3 ? "max-lg:opacity-20" : ""}`}>
+        <Suspense fallback={null}>
+          <Scene section={section} scores={scores} />
         </Suspense>
-        <p aria-live="polite" className="text-center text-xl font-extrabold">
-          {verdict}, <span className="text-pro">{a}</span> to <span className="text-opp">{b}</span>
+      </div>
+
+      <div aria-hidden="true" className="scrim pointer-events-none fixed inset-0 -z-10" data-side={section === 2 ? "right" : "left"} />
+
+      <nav aria-label="Sections" className="fixed right-4 top-1/2 z-30 hidden -translate-y-1/2 flex-col gap-3 md:flex">
+        {SECTIONS.map((s, i) => (
+          <a key={s.id} href={`#${s.id}`} aria-label={s.name} aria-current={i === section}
+            className={`h-2 w-2 rounded-full transition-all duration-300 ${i === section ? "scale-150 bg-pro" : "bg-ink/25 hover:bg-ink"}`} />
+        ))}
+      </nav>
+
+      <Section id="top" index={0}>
+        <h1 className="display text-6xl sm:text-8xl">Pick a side.<br />Get a ruling<span className="text-pro">.</span></h1>
+        <p className="mt-6 max-w-md text-lg text-soft">
+          Type in both sides of a debate. A language model trained on rated arguments scores each one out of ten.
         </p>
-        <div className="mt-6 grid gap-6 md:grid-cols-2">
-          {["A", "B"].map((side) => (
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link className="btn" to={signedIn ? "/new-debate" : "/register"}>{signedIn ? "Start a round" : "Create an account"}</Link>
+          <a className="btn-plain" href="#for">See how it works</a>
+        </div>
+      </Section>
+
+      <Section id="for" index={1}>
+        <Label>Proposition</Label>
+        <h2 className="display text-5xl sm:text-7xl">Make<br />your <span className="text-pro">case.</span></h2>
+        <p className="mt-6 max-w-md text-lg text-soft">Write up to fifteen arguments for the motion. Put yourself on a clock if you want the pressure.</p>
+        <Facts items={[["Arguments", "1–15"], ["Clock", "Optional"], ["Score", "/10"]]} />
+      </Section>
+
+      <Section id="against" index={2} right>
+        <Label>Opposition</Label>
+        <h2 className="display text-5xl sm:text-7xl">Or tear<br />it <span className="text-opp">apart.</span></h2>
+        <p className="mt-6 max-w-md text-lg text-soft">Argue both sides yourself, or open a room and send a friend the code. Neither of you sees the other until both are in.</p>
+        <Facts items={[["Room code", "K7MPQ2"], ["Players", "Two"], ["Hidden", "Yes"]]} />
+      </Section>
+
+      <Section id="verdict" index={3}>
+        <Label>Try it</Label>
+        <h2 className="display text-4xl sm:text-6xl">Watch the<br />score move<span className="text-pro">.</span></h2>
+        <p className="mt-4 text-soft">Motion: school uniforms should be compulsory. Choose an argument for each side.</p>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          {[["A", "For", "text-pro", "border-pro"], ["B", "Against", "text-opp", "border-opp"]].map(([side, name, colour, border]) => (
             <fieldset key={side} className="space-y-2">
-              <legend className={`mb-2 font-bold ${SIDES[side].text}`}>{SIDES[side].name}</legend>
+              <legend className={`mb-2 font-black uppercase ${colour}`}>{name} <span className="tabular-nums">{CHOICES[side][pick[side]].score}</span></legend>
               {CHOICES[side].map((choice, i) => (
                 <button key={choice.text} type="button" aria-pressed={pick[side] === i} onClick={() => setPick({ ...pick, [side]: i })}
-                  className={`block w-full rounded border-2 p-3 text-left font-hand ${pick[side] === i ? `bg-pad ${SIDES[side].border}` : "border-rule hover:border-ink"}`}>
+                  className={`block w-full rounded-2xl border-2 bg-surface/80 px-3 py-2 text-left text-sm backdrop-blur transition duration-300 hover:-translate-y-0.5 ${pick[side] === i ? border : "border-transparent"}`}>
                   {choice.text}
                 </button>
               ))}
             </fieldset>
           ))}
         </div>
-        <figcaption className="mt-5 text-sm text-soft">A demonstration with scores we wrote. Real rounds are scored by the model.</figcaption>
-      </div>
-    </figure>
-  );
-}
+        <p className="mt-3 text-xs text-soft">A demonstration with scores we wrote. Real rounds are scored by the model, which does not check facts.</p>
+      </Section>
 
-export default function Landing() {
-  const signedIn = Boolean(auth.getToken());
-  return (
-    <>
-      <section className="wrap pb-10 pt-14 text-center sm:pt-20">
-        <h1 className="mx-auto max-w-3xl text-5xl font-extrabold leading-[1.02] tracking-tight sm:text-7xl">
-          Find out who actually won the argument.
-        </h1>
-        <p className="mx-auto mt-6 max-w-xl text-lg text-soft">
-          Type in both sides of a debate. A language model trained on rated arguments scores each one out of ten and tells you why.
-        </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link className="btn" to={signedIn ? "/new-debate" : "/register"}>{signedIn ? "Start a round" : "Create an account"}</Link>
-          <Link className="btn-plain" to={signedIn ? "/friends" : "/login"}>{signedIn ? "Play a friend" : "Log in"}</Link>
+      <section id="app" data-index={4} className="wrap py-28">
+        <div className="reveal">
+          <h2 className="display mb-10 text-5xl sm:text-7xl">Inside the app<span className="text-pro">.</span></h2>
+          <Tour />
+        </div>
+        <div className="reveal mt-28 text-center">
+          <h2 className="display text-6xl sm:text-8xl">Your turn<span className="text-opp">.</span></h2>
+          <p className="mt-4 text-lg text-soft">Pick a motion and take the floor.</p>
+          <Link className="btn mt-8" to={signedIn ? "/new-debate" : "/register"}>{signedIn ? "Start a round" : "Create an account"}</Link>
         </div>
       </section>
-
-      <TryTheBalance />
-
-      <section className="wrap py-16">
-        <h2 className="mb-8 text-3xl font-extrabold tracking-tight">Inside the app</h2>
-        <Tour />
-      </section>
-
-      <section className="border-y-2 border-ink">
-        <div className="wrap grid md:grid-cols-2">
-          <div className="py-12 md:border-r-2 md:border-ink md:pr-10">
-            <h2 className="text-2xl font-extrabold">On one screen</h2>
-            <p className="mt-3 text-soft">Argue both benches yourself, or pass the laptop across the table. Turns alternate, and you can put each side on a clock.</p>
-          </div>
-          <div className="border-t-2 border-ink py-12 md:border-t-0 md:pl-10">
-            <h2 className="text-2xl font-extrabold">With a friend</h2>
-            <p className="mt-3 text-soft">Open a room and send them the code. Neither of you sees the other's arguments until both are in.</p>
-            <p className="mt-4 inline-block bg-pad px-4 py-1 font-hand text-3xl tracking-[0.3em]" aria-label="Example room code">K7MPQ2</p>
-          </div>
-        </div>
-      </section>
-
-      <section className="wrap py-14">
-        <h2 className="text-2xl font-extrabold">How a round goes</h2>
-        <ol className="mt-4 max-w-2xl list-decimal divide-y divide-rule pl-6 text-lg marker:font-bold">
-          <li className="py-3">Write the motion, such as "Homework should be optional".</li>
-          <li className="py-3">Each side writes the same number of arguments.</li>
-          <li className="py-3">The judge scores both, names a winner, and saves the round to your account.</li>
-        </ol>
-        <p className="mt-6 max-w-2xl text-soft">
-          The score is a model's opinion about how persuasive the writing is. It does not check whether your facts are true.
-        </p>
-      </section>
-    </>
+    </div>
   );
 }

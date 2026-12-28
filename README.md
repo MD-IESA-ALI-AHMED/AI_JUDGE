@@ -8,9 +8,28 @@ Type in both sides of a debate and a fine-tuned Llama 3 8B model scores each one
 
 - **Solo round:** both sides on one screen, turns alternating, with an optional clock per side
 - **Play a friend:** one player opens a room and shares a 6-character code; arguments stay hidden until both have submitted
-- **Verdict:** a score for each side, the winner, a reason and a suggestion
+- **Verdict:** a score for each side, the winner, and written feedback on why and how to improve
 - **History:** every judged round is saved, and can be reopened or deleted
-- Light and dark themes, and a landing page with an interactive 3D balance
+- **Accounts:** passwords of at least 8 characters, with rate limiting on sign up and log in
+- Light and dark themes on desktop and phone
+
+| Writing your side | Your rounds |
+|---|---|
+| ![Writing screen](frontend/public/shots/floor-light.jpg) | ![History](frontend/public/shots/rounds-light.jpg) |
+
+## Interface
+
+- **Landing page:** a loading screen, then a 3D debate block that turns from For to Against as you scroll, with a live score demo and a tour of the app. The demo uses example scores and does not call the model.
+- **In the app:** large uppercase headings, blue for the proposition and orange for the opposition, and verdict scores that count up.
+- **Accessibility:** animations are reduced when your system asks for reduced motion, and the page stays usable without WebGL.
+
+## Tech stack
+
+| Part | Uses |
+|---|---|
+| Frontend | React 18, React Router, Vite, Tailwind CSS, three.js, Inter Tight |
+| Backend | Node.js, Express, Mongoose, JWT, bcrypt |
+| Model server | FastAPI, Transformers, PEFT, bitsandbytes |
 
 ## Architecture
 
@@ -27,8 +46,8 @@ The model needs an NVIDIA GPU, so it runs in Google Colab and the backend reache
 ### How a round is judged
 
 1. The browser sends the motion and both sides to the backend.
-2. The backend calls the model server once for each side with `{ "arguments": "...", "topic": "..." }`.
-3. The model writes a score, a quality tier and a critique. The server returns `{ "score", "justification", "improvements" }`.
+2. The backend calls the model server once for each side with `{ "arguments": "...", "topic": "...", "side": "..." }`.
+3. Your fine-tuned adapter scores the argument. The server then switches the adapter off and has base Llama 3 write feedback on it, and returns `{ "score", "justification", "improvements" }`.
 4. The higher score wins, and the round is saved to MongoDB.
 
 ### Friend rooms
@@ -54,11 +73,13 @@ The browser polls the room every 2.5 seconds. Rooms expire after 24 hours; the s
 │   ├── services/judge.js    # calls the model for solo and friend rounds
 │   ├── models/              # User, Debate, Room
 │   ├── controllers/         # auth logic
-│   └── middleware/          # JWT check
+│   ├── middleware/          # JWT check
+│   ├── config.js            # loads .env, checks required values
+│   └── test/                # API tests
 ├── frontend/
 │   ├── src/pages/           # Landing, Login, Signup, Dashboard, NewDebate,
 │   │                        # DebateDetails, Friends, Room
-│   ├── src/components/      # Balance (3D), Tour, Timer, shared UI
+│   ├── src/components/      # Scene (3D), Intro, Tour, Timer, AuthForm, Ui
 │   ├── src/api/api.js       # API client
 │   └── public/shots/        # screenshots used on the landing page
 ├── Run_Model.ipynb          # serves the model from Colab
@@ -70,7 +91,7 @@ The browser polls the room every 2.5 seconds. Rooms expire after 24 hours; the s
 
 ### What you need
 
-- Node.js 18 or newer
+- Node.js 20.19 or newer
 - MongoDB running locally (or a connection string)
 - A Google account for Colab
 - A Hugging Face token whose account has been granted access to [Meta Llama 3 8B Instruct](https://huggingface.co/meta-llama/Meta-Llama-3-8B-Instruct)
@@ -100,7 +121,7 @@ cp frontend/.env.example frontend/.env
 | | `MODEL_URL` | The model address from step 3, ending in `/evaluate` |
 | `frontend/.env` | `VITE_API_BASE` | Default `http://localhost:5000/api` |
 
-Always set `JWT_SECRET`. Without it the backend falls back to a value that is public in the source code.
+The backend will not start without `JWT_SECRET` and `MODEL_URL`.
 
 ### 3. Start the model
 
@@ -131,7 +152,17 @@ cd frontend && npm run dev
 
 Open http://localhost:5173.
 
-### Playing a friend
+To build the frontend for hosting, run `npm run build` in `frontend/`; the files are written to `frontend/dist/`.
+
+## Tests
+
+```bash
+cd backend && npm test
+```
+
+Needs MongoDB running locally. The tests use a stand-in model and a temporary database.
+
+## Playing a friend
 
 To try it on one computer, log in as one user in a normal window and another in a private window.
 
@@ -165,18 +196,16 @@ All `debates` and `rooms` routes, and `/api/auth/me`, need an `Authorization: Be
 ## Limitations
 
 - The score reflects how persuasive the writing is. It does not check facts.
-- The critique is one of three fixed sentences, one per quality tier, because that is what the training data contained. The improvement tips are also fixed per tier.
-- Each side is scored separately and presented to the model as "Pro".
+- Feedback is written by base Llama 3 and can be generic or wrong. The score comes from the fine-tuned adapter.
+- The adapter was trained with every argument labelled "Pro", so it is not told which side an argument is on. Fixing this means retraining with the dataset's `stance_WA` column.
 - The Colab address is public while it runs, and Colab's free tier restricts serving web traffic. Use it for testing, not hosting.
-- `/api/problems` and `/api/submissions` are unused in-memory demo routes without authentication. Remove them before deploying.
-- The backend prints `MONGODB_URI` at startup. Remove that log line before using a URI with a password.
 
 ## Troubleshooting
 
 | Symptom | Fix |
 |---|---|
 | "Error evaluating arguments" or a room stuck on "Try again" | Check the Colab cells are still running and `MODEL_URL` is current, then restart the backend |
-| Backend exits at startup | Check MongoDB is running |
+| Backend exits at startup | Read the message: a value is missing from `.env`, or MongoDB is not running |
 | 401 or "Token is not valid" | Log out and log in again |
 | Llama download fails in Colab | Check your Hugging Face account has access to Llama 3 |
 

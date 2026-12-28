@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
+import { JWT_SECRET } from '../config.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
 
 export default function (req, res, next) {
   // Get token from header

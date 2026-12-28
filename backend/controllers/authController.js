@@ -1,16 +1,23 @@
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
 import User from '../models/User.js'
+import { JWT_SECRET } from '../config.js'
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me'
+// Rejects objects such as { "$ne": null } that would otherwise reach a database query
+const allText = (...values) => values.every(v => typeof v === 'string' && v.length > 0 && v.length <= 200)
+
 
 export const register = async (req, res) => {
   try {
     const { username, email, password } = req.body
-    if (!username || !email || !password) {
+    if (!allText(username, email, password)) {
       return res.status(400).json({ 
         message: 'Please provide username, email, and password'
       })
+    }
+
+    if (password.length < 8) {
+      return res.status(400).json({ message: 'Password must be at least 8 characters' })
     }
 
     const existing = await User.findOne({ $or: [{ username }, { email }] })
@@ -38,7 +45,7 @@ export const register = async (req, res) => {
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body
-    if (!email || !password) {
+    if (!allText(email, password)) {
       return res.status(400).json({ 
         message: 'Please provide email and password'
       })

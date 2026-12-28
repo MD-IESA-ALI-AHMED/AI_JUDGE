@@ -14,7 +14,7 @@ export default function Timer({ remainingTime, isActive, onTick }) {
   }, [isActive]);
 
   return (
-    <span className={`text-3xl font-extrabold ${remainingTime < 30 ? "text-opp" : ""}`}>
+    <span className={`block text-3xl font-extrabold ${remainingTime < 30 ? "animate-pulse" : ""}`}>
       {formatTime(remainingTime)}
     </span>
   );

@@ -1,7 +1,4 @@
-import dotenv from 'dotenv';
-dotenv.config();
-import https from 'https';
-import axios from 'axios';
+import './config.js'; // first, so .env is loaded before anything else
 import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
@@ -9,8 +6,6 @@ import mongoose from 'mongoose';
 import authRoutes from './routes/auth.js';
 import debateRoutes from './routes/debates.js';
 import roomRoutes from './routes/rooms.js';
-import problemsRoutes from './routes/problems.js';
-import submissionsRoutes from './routes/submissions.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -24,8 +19,6 @@ app.use(express.urlencoded({ extended: true }));
 app.use('/api/auth', authRoutes);
 app.use('/api/debates', debateRoutes);
 app.use('/api/rooms', roomRoutes);
-app.use('/api/problems', problemsRoutes);
-app.use('/api/submissions', submissionsRoutes);
 
 // Health check route
 app.get('/', (req, res) => {
@@ -40,7 +33,6 @@ app.use((err, req, res, next) => {
 
 async function start() {
   try {
-    console.log('Starting server...',process.env.MONGODB_URI);
     const mongoUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/ai-debate-judge';
     await mongoose.connect(mongoUri);
     console.log('Connected to MongoDB');

@@ -2,7 +2,7 @@ import React, { useRef, useState, useSyncExternalStore } from "react";
 
 const SCREENS = [
   { id: "floor", title: "Take the floor", text: "Sides alternate, each against its own clock." },
-  { id: "verdict", title: "Read the verdict", text: "A score out of ten for each side, the winner circled, and what to fix." },
+  { id: "verdict", title: "Read the verdict", text: "A score out of ten for each side, the winner marked, and what to fix." },
   { id: "room", title: "Invite a friend", text: "Share a six-character code. Arguments stay hidden until both are in." },
   { id: "rounds", title: "Keep your record", text: "Every judged round is saved to your account." },
 ];
@@ -35,7 +35,7 @@ export default function Tour() {
       <div role="tablist" aria-label="Product tour" className="grid grid-cols-2 gap-2 lg:grid-cols-1">
         {SCREENS.map((s, i) => (
           <button key={s.id} role="tab" aria-selected={i === active} onClick={() => setActive(i)}
-            className={`rounded border-2 p-3 text-left ${i === active ? "border-ink bg-pad" : "border-transparent hover:border-rule"}`}>
+            className={`rounded-2xl border p-4 text-left transition duration-300 hover:translate-x-1 ${i === active ? "border-rule bg-surface" : "border-transparent hover:bg-tint"}`}>
             <span className="block font-extrabold">{s.title}</span>
             <span className="mt-1 hidden text-sm text-soft lg:block">{s.text}</span>
           </button>
@@ -43,10 +43,7 @@ export default function Tour() {
       </div>
       <figure>
         <div onPointerMove={tilt} onPointerLeave={rest} style={{ perspective: "1100px" }}>
-          <div ref={frame} className="overflow-hidden rounded-lg border-2 border-ink bg-paper transition-transform duration-150 ease-out" style={{ boxShadow: "14px 14px 0 rgb(var(--pad))" }}>
-            <div aria-hidden="true" className="flex gap-1.5 border-b-2 border-ink px-3 py-2">
-              {["bg-opp", "bg-pad", "bg-pro"].map((c) => <span key={c} className={`h-2.5 w-2.5 rounded-full border border-ink ${c}`} />)}
-            </div>
+          <div ref={frame} className="overflow-hidden rounded-3xl border border-rule bg-surface shadow-2xl shadow-black/20 transition-transform duration-150 ease-out">
             <img src={`/shots/${screen.id}-${mode}.jpg`} alt={`${screen.title}: ${screen.text}`} width="1200" height="750" loading="lazy" className="block h-auto w-full" />
           </div>
         </div>

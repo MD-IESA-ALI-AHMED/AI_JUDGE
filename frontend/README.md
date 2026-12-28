@@ -1,10 +1,8 @@
-AI_JUDGE_APP - Frontend
+# Frontend
 
-Vite + React scaffold for AI Judge frontend.
+React + Vite app. Setup is in the [root README](../README.md).
 
-Quick start (PowerShell):
-
-cd frontend; npm install
+```bash
 npm run dev
-
-By default the frontend expects the backend at http://localhost:5000/api. To change, create a `.env` with `VITE_API_BASE`.
+npm run build
+```

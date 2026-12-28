@@ -23,6 +23,15 @@ api.interceptors.request.use(
   }
 );
 
+// An expired login sends the user back to the login page
+api.interceptors.response.use(undefined, (error) => {
+  if (error.response?.status === 401 && !/\/auth\/(login|register)$/.test(error.config?.url)) {
+    localStorage.removeItem('ai_judge_token');
+    window.location.assign('/login');
+  }
+  return Promise.reject(error);
+});
+
 // Auth service
 export const auth = {
   async register(userData) {

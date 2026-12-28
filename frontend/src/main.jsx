@@ -1,6 +1,5 @@
 import React from 'react';
-import '@fontsource-variable/schibsted-grotesk';
-import '@fontsource-variable/shantell-sans';
+import '@fontsource-variable/inter-tight';
 import './index.css';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';

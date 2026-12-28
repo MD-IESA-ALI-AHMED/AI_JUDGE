@@ -4,49 +4,83 @@
 
 @layer base {
   :root {
-    --ink: 22 24 29; --soft: 84 86 92; --paper: 255 255 255; --pad: 253 238 140;
-    --rule: 217 214 195; --pro: 29 63 196; --opp: 194 42 31;
+    --paper: 251 244 239; --surface: 255 252 250; --ink: 22 20 25; --soft: 98 88 94;
+    --rule: 234 221 212; --tint: 246 233 224; --pro: 31 69 232; --opp: 186 68 14;
     color-scheme: light;
   }
-  /* The same pad under a desk lamp at night */
   :root.dark {
-    --ink: 240 237 224; --soft: 170 168 156; --paper: 17 18 23; --pad: 44 40 17;
-    --rule: 58 57 50; --pro: 142 166 255; --opp: 255 128 112;
+    --paper: 13 12 19; --surface: 24 22 32; --ink: 248 241 235; --soft: 172 162 170;
+    --rule: 50 45 60; --tint: 38 34 48; --pro: 124 148 255; --opp: 255 146 84;
     color-scheme: dark;
   }
-  body { @apply bg-paper text-ink font-sans antialiased; }
-  h1, h2, h3 { text-wrap: balance; }
-  :focus-visible { outline: 3px solid theme('colors.pro'); outline-offset: 2px; }
-  ::selection { background: theme('colors.pad'); }
+  body {
+    @apply bg-paper text-ink font-sans antialiased;
+    background-image: radial-gradient(120% 90% at 50% 0%, rgb(var(--surface)), rgb(var(--paper)) 70%);
+    background-attachment: fixed;
+  }
+  h1, h2 { text-wrap: balance; @apply uppercase; }
+  h3 { text-wrap: balance; }
+  :focus-visible { outline: 3px solid rgb(var(--pro)); outline-offset: 2px; }
+  ::selection { background: rgb(var(--pro) / .25); }
 }
 
 @layer components {
-  .wrap { @apply mx-auto w-full max-w-5xl px-5 sm:px-8; }
-  .page-title { @apply text-3xl sm:text-4xl font-extrabold tracking-tight; }
+  .wrap { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
+  .page-title { @apply text-4xl sm:text-5xl font-black uppercase leading-[.95] tracking-[-.035em]; }
+  .display { @apply font-black uppercase leading-[.9] tracking-[-.045em]; }
 
-  .btn { @apply inline-flex items-center justify-center rounded border-2 border-ink bg-ink px-5 py-2.5 font-semibold text-paper hover:bg-paper hover:text-ink disabled:opacity-40 disabled:pointer-events-none; }
-  .btn-plain { @apply btn bg-transparent text-ink hover:bg-ink hover:text-paper; }
-  .link { @apply font-semibold underline decoration-2 underline-offset-4 hover:bg-pad; }
+  .btn { @apply inline-flex items-center justify-center rounded-full border border-ink bg-ink px-6 py-2.5 font-semibold text-paper transition duration-300 ease-out hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/20 active:translate-y-0 disabled:opacity-40 disabled:pointer-events-none; }
+  .btn-plain { @apply btn border-rule bg-surface/70 text-ink backdrop-blur; }
+  .link { @apply font-semibold text-pro underline-offset-4 hover:underline; }
 
-  .field { @apply mt-1.5 block w-full rounded border-2 border-ink bg-paper px-3 py-2.5 text-base placeholder:text-soft/60 focus:outline-none focus:ring-4 focus:ring-pad; }
+  .field { @apply mt-1.5 block w-full rounded-xl border border-rule bg-surface px-4 py-3 text-base transition placeholder:text-soft/60 focus:border-pro focus:outline-none focus:ring-4 focus:ring-pro/20; }
   .label { @apply block font-semibold; }
 
-  /* Legal pad: ruled lines every 2rem and a red margin line */
-  .pad {
-    @apply bg-pad;
-    background-image:
-      linear-gradient(90deg, transparent 2.4rem, rgb(var(--opp) / .55) 2.4rem, rgb(var(--opp) / .55) calc(2.4rem + 2px), transparent calc(2.4rem + 2px)),
-      repeating-linear-gradient(transparent, transparent calc(2rem - 1px), rgb(var(--pro) / .2) calc(2rem - 1px), rgb(var(--pro) / .2) 2rem);
-  }
-  .pad-body { @apply py-8 pr-5 pl-14 sm:pr-8; }
-  .pad-field { @apply block w-full resize-y border-0 bg-transparent p-0 font-hand text-lg focus:ring-0; line-height: 2rem; }
-  .pad-field:focus-visible { outline: none; }
-  .pad:focus-within:has(.pad-field:focus) { @apply ring-4 ring-pro/40; }
+  .panel { @apply rounded-3xl border border-rule bg-surface/80 backdrop-blur-xl shadow-xl shadow-black/5; }
+  .panel-body { @apply p-5 sm:p-8; }
+  .area { @apply field resize-y leading-relaxed; }
+
+  /* Poster blocks: a solid colour, white type, very large */
+  .block-for, .block-against, .block-night { @apply relative overflow-hidden rounded-[2rem] text-white shadow-2xl; }
+  .block-for { @apply bg-for shadow-for/30; }
+  .block-against { @apply bg-against shadow-against/30; }
+  .block-night { @apply bg-night shadow-black/30; }
+  .btn-light { @apply btn border-white bg-white text-night; }
+  .on-block { @apply mt-1.5 block w-full rounded-xl border-0 bg-white px-4 py-3 text-base font-medium text-night placeholder:text-night/40 focus:outline-none focus:ring-4 focus:ring-white/50; }
+  .lift { @apply transition duration-300 ease-out hover:-translate-y-1 hover:shadow-2xl; }
+
+  /* A two-position switch, used as the site's motif */
+  .switch { @apply relative inline-block h-5 w-9 shrink-0 rounded-full bg-pro transition-colors duration-500; }
+  .switch::after { content: ""; @apply absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-paper transition-transform duration-500; transition-timing-function: cubic-bezier(.7,0,.2,1); }
+  .switch[data-on="true"]::after { transform: translateX(1rem); }
 }
 
-/* Judge's hand-drawn circle */
-.ring-path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .9s .15s ease-out forwards; }
-@keyframes draw { to { stroke-dashoffset: 0; } }
+/* Page changes slide up into place */
+.page-enter { animation: enter .55s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes enter { from { opacity: 0; transform: translateY(18px); } }
+
+/* Landing text rises as each section arrives */
+.reveal > * { opacity: 0; transform: translateY(2.5rem); transition: opacity .7s ease, transform .9s cubic-bezier(.2,.8,.2,1); }
+.reveal.in > * { opacity: 1; transform: none; }
+.reveal.in > :nth-child(2) { transition-delay: .08s; }
+.reveal.in > :nth-child(3) { transition-delay: .16s; }
+.reveal.in > :nth-child(4) { transition-delay: .24s; }
+
+/* Each landing section has its own colour grade */
+@property --glow { syntax: "<color>"; inherits: true; initial-value: transparent; }
+.stage { --glow: rgb(var(--pro) / .16); transition: --glow 1s ease; }
+.stage[data-grade="opp"] { --glow: rgb(var(--opp) / .24); }
+.stage[data-grade="verdict"] { --glow: rgb(150 90 240 / .18); }
+.stage-glow { background: radial-gradient(80% 70% at 70% 45%, var(--glow), transparent 75%); }
+
+/* A soft wash behind whichever half holds the text, so it stays readable over the 3D */
+.scrim { background: linear-gradient(to top, rgb(var(--paper) / .95) 35%, rgb(var(--paper) / .82) 55%, transparent 78%); transition: opacity .7s ease; }
+@media (min-width: 1024px) {
+  .scrim { background: linear-gradient(to right, rgb(var(--paper) / .94) 25%, rgb(var(--paper) / .8) 42%, transparent 60%); }
+  .scrim[data-side="right"] { transform: scaleX(-1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .ring-path { animation: none; stroke-dashoffset: 0; }
+  .page-enter { animation: none; }
+  .reveal > * { opacity: 1; transform: none; transition: none; }
 }

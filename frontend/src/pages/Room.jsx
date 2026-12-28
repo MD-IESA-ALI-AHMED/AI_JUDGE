@@ -70,28 +70,34 @@ export default function Room() {
 
   return (
     <div className="wrap py-10">
-      <h1 className="page-title">{room.topic}</h1>
-      <p className="mt-3 text-lg">
-        <span className="font-bold text-pro">{room.hostName}</span> against <span className="font-bold text-opp">{room.guestName || "an empty chair"}</span>.
-        <span className="text-soft"> You are the {you.name.toLowerCase()}.</span>
-      </p>
+      <h1 className="display text-4xl sm:text-6xl">{room.topic}</h1>
+      <div className="mt-6 flex flex-wrap items-center gap-3 font-black uppercase">
+        <span className="rounded-full bg-for px-4 py-1.5 text-white">{room.hostName}</span>
+        <span className="text-soft">vs</span>
+        <span className={`rounded-full px-4 py-1.5 ${room.guestName ? "bg-against text-white" : "border-2 border-dashed border-rule text-soft"}`}>{room.guestName || "an empty chair"}</span>
+        <span className="ml-1 text-sm font-semibold normal-case text-soft">You are the {you.name.toLowerCase()}.</span>
+      </div>
       {error && <p role="alert" className="mt-3 text-opp">{error}. Retrying…</p>}
 
       {room.status === "waiting" && (
-        <div className="pad mt-8 border-2 border-ink">
-          <div className="pad-body">
-            <p className="font-semibold leading-8">Send your friend this code.</p>
-            <p className="my-8 font-hand text-5xl tracking-[0.3em] sm:text-6xl">{room.code}</p>
-            <button onClick={copyCode} className="btn">Copy code</button>
-            <Waiting>Waiting for them to join…</Waiting>
-          </div>
+        <div className="block-for mt-8 p-6 text-center sm:p-12">
+          <p className="text-xs font-bold uppercase tracking-[.25em]">Send your friend this code</p>
+          <p className="my-8 flex justify-center gap-1.5 sm:gap-3" aria-label={room.code}>
+            {[...room.code].map((letter, i) => (
+              <span key={i} aria-hidden="true" style={{ animationDelay: `${i * 70}ms` }}
+                className="page-enter rounded-xl bg-white px-2 py-3 text-3xl font-black text-night sm:px-5 sm:py-5 sm:text-7xl">{letter}</span>
+            ))}
+          </p>
+          <button onClick={copyCode} className="btn-light">Copy code</button>
+          <p role="status" className="mt-6 animate-pulse font-semibold">Waiting for them to join…</p>
         </div>
       )}
 
       {room.status === "writing" && !mine && (
-        <form onSubmit={handleSubmit} className="mt-8">
-          <div className="pad border-2 border-ink">
-            <div className="pad-body space-y-8">
+        <form onSubmit={handleSubmit} className={`${you.block} mt-8 p-5 sm:p-8`}>
+          <p className="display text-5xl sm:text-7xl">{you.short}</p>
+            <div className="mt-6 space-y-5">
+            <div className="space-y-5">
               {Array.from({ length: room.numPoints }, (_, i) => (
                 <label key={i} className="block">
                   <span className="block font-semibold leading-8">Argument {i + 1}</span>
@@ -105,17 +111,17 @@ export default function Room() {
                     }}
                     maxLength={2000}
                     placeholder="Write here…"
-                    className={`pad-field ${you.text}`}
+                    className="on-block resize-y text-lg"
                   />
                 </label>
               ))}
             </div>
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-            <p className="text-soft">
+            <p className="font-semibold opacity-85">
               {room.submitted[opponent] ? "Your opponent has sent theirs." : "Your opponent can't see these until the verdict."}
             </p>
-            <button className="btn" disabled={busy}>Send my arguments</button>
+            <button className="btn-light" disabled={busy}>Send my arguments</button>
           </div>
         </form>
       )}

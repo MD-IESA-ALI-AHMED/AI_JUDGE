@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import { debates } from "../api/api";
-import { Loading, SIDES, winnerKey, formatDate } from "../components/Ui";
+import { Loading, PageHead, SIDES, winnerKey, formatDate } from "../components/Ui";
 
 export default function Dashboard() {
   const [list, setList] = useState(null);
@@ -41,34 +41,47 @@ export default function Dashboard() {
   return (
     <>
       {!list ? <Loading /> : (
-        <div className="wrap py-10">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <h1 className="page-title">Your rounds</h1>
-            <Link to="/new-debate" className="btn">Start a round</Link>
-          </div>
+        <div className="wrap py-12">
+          <PageHead label="Your account" title="Your rounds">
+            <Link to="/new-debate" className="btn !px-8 !py-3.5 text-lg">Start a round</Link>
+          </PageHead>
 
           {list.length === 0 ? (
-            <div className="pad mt-8 border-2 border-ink">
-              <div className="pad-body font-hand text-lg leading-8">
-                <p>Nothing on the pad yet.</p>
-                <p><Link className="link" to="/new-debate">Start your first round</Link> or <Link className="link" to="/friends">challenge a friend</Link>.</p>
+            <div className="block-for p-8 sm:p-14">
+              <p className="display text-4xl sm:text-6xl">No rounds yet.</p>
+              <p className="mt-4 text-lg opacity-85">Pick a motion and take the floor.</p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Link className="btn-light" to="/new-debate">Start your first round</Link>
+                <Link className="btn border-white bg-transparent text-white" to="/friends">Challenge a friend</Link>
               </div>
             </div>
           ) : (
             <>
-              <p className="mt-4 text-lg text-soft">
-                {list.length} judged. <span className="text-pro">Proposition won {count("Side A")}</span>, <span className="text-opp">opposition won {count("Side B")}</span>, {count("Draw")} drawn.
-              </p>
-              <ul className="mt-6 border-t-2 border-ink">
+              <dl className="grid grid-cols-3 gap-3 sm:gap-5">
+                {[["Judged", list.length, "block-night"], ["For won", count("Side A"), "block-for"], ["Against won", count("Side B"), "block-against"]].map(([term, value, style]) => (
+                  <div key={term} className={`${style} lift flex flex-col-reverse p-4 sm:p-7`}>
+                    <dt className="text-[10px] font-bold uppercase tracking-[.2em] opacity-80 sm:text-xs">{term}</dt>
+                    <dd className="text-5xl font-black leading-none tracking-[-.05em] sm:text-8xl">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {count("Draw") > 0 && <p className="mt-3 text-soft">{count("Draw")} drawn.</p>}
+
+              <ul className="mt-8 space-y-3">
                 {list.map((d) => {
                   const won = winnerKey(d.winner);
                   return (
-                    <li key={d._id} className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-rule py-4">
-                      <Link to={`/debates/${d._id}`} className="min-w-[14rem] flex-1 text-lg font-bold hover:bg-pad">{d.topic || "Untitled motion"}</Link>
-                      <span className={`w-40 font-semibold ${won ? SIDES[won].text : ""}`}>{won ? `${SIDES[won].name} won` : "Draw"}</span>
-                      <span className="w-24">{d.scoreA} to {d.scoreB}</span>
-                      <span className="w-28 text-sm text-soft">{formatDate(d.createdAt)}</span>
-                      <button onClick={() => askDelete(d)} className="text-sm text-soft underline hover:text-opp">Delete</button>
+                    <li key={d._id} className="panel lift flex flex-wrap items-center gap-x-6 gap-y-3 !rounded-2xl p-4 sm:p-5">
+                      <span aria-hidden="true" className={`h-12 w-2 rounded-full ${won ? SIDES[won].bg : "bg-soft"}`} />
+                      <div className="min-w-[12rem] flex-1">
+                        <Link to={`/debates/${d._id}`} className="text-xl font-extrabold tracking-tight hover:text-pro">{d.topic || "Untitled motion"}</Link>
+                        <p className="text-sm text-soft">{formatDate(d.createdAt)}</p>
+                      </div>
+                      <span className={`font-black uppercase ${won ? SIDES[won].text : ""}`}>{won ? `${SIDES[won].short} won` : "Draw"}</span>
+                      <span className="text-2xl font-black tracking-tight">
+                        <span className="text-pro">{d.scoreA}</span> <span className="text-soft">:</span> <span className="text-opp">{d.scoreB}</span>
+                      </span>
+                      <button onClick={() => askDelete(d)} className="rounded-full px-3 py-1 text-sm font-semibold text-soft hover:bg-tint hover:text-opp">Delete</button>
                     </li>
                   );
                 })}
@@ -78,7 +91,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      <dialog ref={dialog} className="w-[min(26rem,90vw)] rounded border-2 border-ink bg-paper p-6 text-ink backdrop:bg-black/60">
+      <dialog ref={dialog} className="w-[min(26rem,90vw)] rounded-xl border border-rule bg-surface p-6 text-ink backdrop:bg-black/60">
         <h2 className="text-xl font-extrabold">Delete this round?</h2>
         <p className="mt-2 text-soft">"{target?.topic || "Untitled motion"}" will be gone for good.</p>
         <div className="mt-6 flex justify-end gap-3">

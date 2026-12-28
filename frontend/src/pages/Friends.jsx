@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import { rooms } from "../api/api";
+import { PageHead } from "../components/Ui";
 
 export default function Friends() {
   const navigate = useNavigate();
@@ -33,28 +34,28 @@ export default function Friends() {
   };
 
   return (
-    <div className="wrap py-10">
-      <h1 className="page-title">Play a friend</h1>
-      <div className="mt-8 grid border-2 border-ink md:grid-cols-2">
-        <form onSubmit={handleCreate} className="space-y-5 p-6 sm:p-8">
-          <h2 className="text-xl font-extrabold">Open a room</h2>
-          <p className="text-soft">You take the <span className="font-bold text-pro">proposition</span>.</p>
+    <div className="wrap py-12">
+      <PageHead label="Two players, one motion" title="Play a friend" dot="text-opp" />
+      <div className="grid gap-5 md:grid-cols-2">
+        <form onSubmit={handleCreate} className="block-for lift space-y-5 p-6 sm:p-9">
+          <h2 className="display text-4xl">Open a room</h2>
+          <p className="font-semibold opacity-85">You argue for the motion.</p>
           <label className="label">Motion
-            <input className="field" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Homework should be optional" maxLength={300} required />
+            <input className="on-block" value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Homework should be optional" maxLength={300} required />
           </label>
           <label className="label">Arguments per side
-            <input className="field !w-28" type="number" min="1" max="15" value={numPoints} onChange={(e) => setNumPoints(e.target.value)} required />
+            <input className="on-block !w-28" type="number" min="1" max="15" value={numPoints} onChange={(e) => setNumPoints(e.target.value)} required />
           </label>
-          <button className="btn" disabled={busy}>Open room</button>
+          <button className="btn-light" disabled={busy}>Open room</button>
         </form>
 
-        <form onSubmit={handleJoin} className="pad space-y-5 border-t-2 border-ink p-6 pl-14 sm:p-8 sm:pl-14 md:border-l-2 md:border-t-0">
-          <h2 className="text-xl font-extrabold">Join a room</h2>
-          <p>You take the <span className="font-bold text-opp">opposition</span>.</p>
+        <form onSubmit={handleJoin} className="block-against lift space-y-5 p-6 sm:p-9">
+          <h2 className="display text-4xl">Join a room</h2>
+          <p className="font-semibold opacity-85">You argue against it.</p>
           <label className="label">Room code
-            <input className="field text-center font-hand !text-3xl uppercase tracking-[0.3em]" value={code} onChange={(e) => setCode(e.target.value.trim().toUpperCase())} minLength={6} maxLength={6} autoComplete="off" required />
+            <input className="on-block !py-5 text-center !text-5xl !font-black uppercase tracking-[.2em]" value={code} onChange={(e) => setCode(e.target.value.trim().toUpperCase())} minLength={6} maxLength={6} autoComplete="off" required />
           </label>
-          <button className="btn" disabled={busy}>Join room</button>
+          <button className="btn-light" disabled={busy}>Join room</button>
         </form>
       </div>
     </div>

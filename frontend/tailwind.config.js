@@ -5,13 +5,15 @@ export default {
   theme: {
     extend: {
       // Channels live in index.css so the dark theme can swap them
-      colors: Object.fromEntries(
-        ["ink", "soft", "paper", "pad", "rule", "pro", "opp"].map((c) => [c, `rgb(var(--${c}) / <alpha-value>)`])
+      colors: {
+        for: "#1f45e8",
+        against: "#c4470f",
+        night: "#17151d",
+        ...Object.fromEntries(
+        ["ink", "soft", "paper", "surface", "tint", "rule", "pro", "opp"].map((c) => [c, `rgb(var(--${c}) / <alpha-value>)`])
       ),
-      fontFamily: {
-        sans: ['"Schibsted Grotesk Variable"', "system-ui", "sans-serif"],
-        hand: ['"Shantell Sans Variable"', "cursive"],
       },
+      fontFamily: { sans: ['"Inter Tight Variable"', "system-ui", "sans-serif"] },
     },
   },
 };
